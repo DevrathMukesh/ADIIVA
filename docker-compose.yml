@@ -1,0 +1,92 @@
+services:
+  # Backend FastAPI service
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: adiiva-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.5-flash}
+      - BACKEND_HOST=0.0.0.0
+      - BACKEND_PORT=8000
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - WHISPER_BIN=/app/whisper.cpp/build/bin/whisper-cli
+      - WHISPER_MODEL_PATH=/app/whisper.cpp/models/ggml-tiny.en.bin
+      - WHISPER_COREML=${WHISPER_COREML:-0}
+      - WHISPER_LANGUAGE=${WHISPER_LANGUAGE:-en}
+      - WHISPER_THREADS=${WHISPER_THREADS:-4}
+      - FFMPEG_BIN=/usr/bin/ffmpeg
+      - MELOTTS_DEVICE=${MELOTTS_DEVICE:-auto}
+      - MELOTTS_LANGUAGE=${MELOTTS_LANGUAGE:-EN}
+      - MELOTTS_SPEAKER=${MELOTTS_SPEAKER:-EN-INDIA}
+      - MELOTTS_SPEED=${MELOTTS_SPEED:-1.0}
+      - TMP_DIR=/tmp/adiiva
+      - OUTPUT_AUDIO_FORMAT=${OUTPUT_AUDIO_FORMAT:-wav}
+      - CORS_ALLOW_ORIGINS=${CORS_ALLOW_ORIGINS:-*}
+    # Using named volumes instead of bind mounts
+    # volumes:
+    #   - whisper_data:/app/whisper.cpp:ro
+    #   - melotts_data:/app/MeloTTS:ro
+    #   - tmp_data:/tmp/adiiva
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Frontend Streamlit service
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: adiiva-frontend
+    ports:
+      - "8501:8501"
+    environment:
+      - FRONTEND_BACKEND_URL=http://backend:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8501/_stcore/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+
+  # MeloTTS service (optional, can be used as standalone)
+  melotts:
+    build:
+      context: ./MeloTTS
+      dockerfile: Dockerfile
+    container_name: adiiva-melotts
+    ports:
+      - "8080:8080"
+    environment:
+      - MELOTTS_DEVICE=${MELOTTS_DEVICE:-auto}
+      - MELOTTS_LANGUAGE=${MELOTTS_LANGUAGE:-EN}
+      - MELOTTS_SPEAKER=${MELOTTS_SPEAKER:-EN-INDIA}
+      - MELOTTS_SPEED=${MELOTTS_SPEED:-1.0}
+    volumes:
+      - ./tmp:/tmp/adiiva
+    profiles:
+      - standalone
+
+volumes:
+  whisper_data:
+    driver: local
+  melotts_data:
+    driver: local
+  tmp_data:
+    driver: local
+
+networks:
+  default:
+    name: adiiva-network

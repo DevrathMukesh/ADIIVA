@@ -1,0 +1,16 @@
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+python-multipart==0.0.6
+pydantic>=2.7.4,<3.0.0
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+google-generativeai==0.8.0
+python-dotenv==1.0.1
+langchain==0.3.27
+langchain-google-genai==2.0.5
+langchain-community==0.3.30
+langgraph==0.2.60
+# pin numpy to avoid pandas/librosa binary mismatch
+numpy<2
+requests
+# melotts==0.1.1  # Installing from local directory instead

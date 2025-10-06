@@ -1,0 +1,25 @@
+[server]
+# Allow access from any IP address
+address = "0.0.0.0"
+port = 8501
+
+# Enable CORS for component loading
+enableCORS = true
+enableWebsocketCompression = true
+
+# Allow file uploads
+maxUploadSize = 200
+
+# Component configuration for reverse proxy
+headless = true
+
+[browser]
+# Disable browser auto-opening
+gatherUsageStats = false
+
+[theme]
+# Optional: Set a nice theme
+primaryColor = "#FF6B6B"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F0F2F6"
+textColor = "#262730"
